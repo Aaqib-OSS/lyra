@@ -753,7 +753,7 @@ export function SettingsPanel() {
     status?.state === 'demo'
       ? 'Demo mode'
       : status?.state === 'local'
-        ? 'Spotify desktop app'
+        ? t(s.followAnyPlayer ? 'Current Windows media player' : 'Spotify desktop app')
         : status?.state === 'connected'
         ? `${status.userName ?? 'Connected'}${status.product ? ` · ${status.product}` : ''}`
         : status?.state === 'offline'
@@ -1022,7 +1022,9 @@ export function SettingsPanel() {
           label="Status"
           hint={
             status?.state === 'local'
-              ? 'Reads the Spotify app via Windows media controls. No queue; likes are saved locally.'
+              ? s.followAnyPlayer
+                ? t('Follows the current Windows media session via media controls. No queue; likes are saved locally.')
+                : t('Reads the Spotify app via Windows media controls. No queue; likes are saved locally.')
               : status?.controlsLimited
                 ? 'Free accounts can’t be remote-controlled — display only'
                 : undefined
@@ -1089,6 +1091,9 @@ export function SettingsPanel() {
         <More label="Advanced">
         <Row label={t('Control system volume')} hint={t('Windows source. Loads a helper that some antivirus tools flag')}>
           <Toggle label={t('Control system volume')} checked={s.systemVolume} onChange={up('systemVolume')} />
+        </Row>
+        <Row label={t('Follow other players')} hint={t('Windows source. Follows the current media session, including Apple Music and supported browsers.')}>
+          <Toggle label={t('Follow other players')} checked={s.followAnyPlayer} onChange={up('followAnyPlayer')} />
         </Row>
         <ShortcutEditor />
         <More label="All keys inside Lyra">

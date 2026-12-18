@@ -76,6 +76,7 @@ export const SETTING_LABELS: Partial<Record<keyof Settings, { label: string; tab
   globalShortcuts: { label: 'Global shortcuts', tab: 'general' },
   shortcuts: { label: 'Your own global shortcuts', tab: 'general' },
   systemVolume: { label: 'Control system volume', tab: 'general' },
+  followAnyPlayer: { label: 'Follow other players', tab: 'general' },
   connectEnabled: { label: 'Devices', tab: 'share' },
   keepScreenOn: { label: 'Keep screen on while playing', tab: 'phone' },
   keepRunning: { label: 'Keep Lyra running', tab: 'phone' },

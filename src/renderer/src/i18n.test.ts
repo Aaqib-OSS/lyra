@@ -15,6 +15,20 @@ describe('translate', () => {
     setLanguage('hi')
     expect(t('Cleared {n} saved lookups', { n: 3 })).toContain('3')
   })
+  it('translates Windows media source labels in Hindi and Gujarati', () => {
+    const keys = [
+      'Follow other players',
+      'Current Windows media player',
+      'Spotify desktop app',
+      'Windows source. Follows the current media session, including Apple Music and supported browsers.',
+      'Follows the current Windows media session via media controls. No queue; likes are saved locally.',
+      'Reads the Spotify app via Windows media controls. No queue; likes are saved locally.'
+    ]
+    setLanguage('hi')
+    for (const key of keys) expect(t(key)).not.toBe(key)
+    setLanguage('gu')
+    for (const key of keys) expect(t(key)).not.toBe(key)
+  })
   it('picks plural forms by the language rule', () => {
     expect(tp('{n} line', '{n} lines', 1)).toBe('1 line')
     expect(tp('{n} line', '{n} lines', 2)).toBe('2 lines')

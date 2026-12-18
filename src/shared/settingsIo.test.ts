@@ -36,8 +36,10 @@ describe('settings export / import', () => {
 describe('changed from default', () => {
   it('is empty for the defaults and names what changed', () => {
     expect(changedFromDefault(DEFAULT_SETTINGS)).toEqual([])
-    const out = changedFromDefault(make({ opacity: 0.5, volumeFade: true }))
-    expect(out.map((c) => c.key).sort()).toEqual(['opacity', 'volumeFade'])
+    const out = changedFromDefault(make({ opacity: 0.5, volumeFade: true, followAnyPlayer: true }))
+    expect(out.map((c) => c.key).sort()).toEqual(['followAnyPlayer', 'opacity', 'volumeFade'])
+    expect(out.find((c) => c.key === 'followAnyPlayer')?.label).toBe('Follow other players')
+    expect(out.find((c) => c.key === 'followAnyPlayer')?.value).toBe('On')
     expect(out.find((c) => c.key === 'volumeFade')?.value).toBe('On')
     expect(out.find((c) => c.key === 'opacity')?.value).toBe('50%')
   })

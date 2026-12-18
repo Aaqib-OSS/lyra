@@ -112,15 +112,15 @@ export function registerIpc(): void {
   handle(CH.settingsGet, () => settings.get())
   handle(CH.settingsSet, (patch: Partial<Settings>) => {
     const prevId = clientId()
-    const prevVolume = settings.get().systemVolume
+    const previous = settings.get()
     const next = settings.update(patch)
     if (active === spotify && clientId() !== prevId) spotify.start()
-    if (active === local && local && next.systemVolume !== prevVolume) local.restart()
+    if (active === local && local && (next.systemVolume !== previous.systemVolume || next.followAnyPlayer !== previous.followAnyPlayer)) local.restart()
     return next
   })
 
   handle(CH.settingsReset, () => {
-    const prevVolume = settings.get().systemVolume
+    const previous = settings.get()
     const next = settings.reset()
     background.collectGarbage()
     windows.resetPlacement()
@@ -128,7 +128,7 @@ export function registerIpc(): void {
     // default source is the Windows (no-login) one
     local ??= new SmtcSource()
     if (active !== local) activate(local)
-    else if (prevVolume !== next.systemVolume) local.restart()
+    else if (previous.systemVolume !== next.systemVolume || previous.followAnyPlayer !== next.followAnyPlayer) local.restart()
     return next
   })
 
