@@ -16,7 +16,7 @@ import { VIBES } from '@shared/vibes'
 import { useUi } from '@/store/ui'
 import { CarModeRow } from '@/components/CarMode'
 import { setLanguage, useTranslation, type Language } from '@/i18n'
-import { changedFromDefault } from '@shared/settingsIo'
+import { changedForAvailableTabs } from '@shared/settingsIo'
 import { BackupSection, ChangedList } from './SettingsExtras'
 import { SETTINGS_OPEN_EVENT, type SettingsTarget } from '@/settingsLink'
 
@@ -706,7 +706,8 @@ export function SettingsPanel() {
   })
   const [changedView, setChangedView] = useState(false)
   const [noMatch, setNoMatch] = useState(false)
-  const changedCount = changedFromDefault(s).length
+  const changedSettings = changedForAvailableTabs(s, tabs.map(({ id }) => id))
+  const changedCount = changedSettings.length
   const searching = !android && q.trim().length > 0
   const show = (id: string): boolean => !changedView && (searching || tab === id)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -844,7 +845,7 @@ export function SettingsPanel() {
       </nav>
 
       <div id="settings-panel" ref={panelRef} role="tabpanel" aria-labelledby={`settings-tab-${tab}`} tabIndex={0}>
-      {changedView && <ChangedList onShow={(id) => setTab(tabs.some((x) => x.id === id) ? id : tabs[0]!.id)} />}
+      {changedView && <ChangedList items={changedSettings} onShow={setTab} />}
       {/* announced to screen readers: the page stays quiet when a search finds nothing otherwise */}
       <p className="hint" role="status" aria-live="polite" hidden={!noMatch}>
         {noMatch ? `No settings match “${q.trim()}”. Try another word, or clear the search.` : ''}

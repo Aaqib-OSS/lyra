@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, type Settings } from './types'
-import { changedFromDefault, exportSettings, parseSettingsImport, SETTING_LABELS } from './settingsIo'
+import { changedForAvailableTabs, changedFromDefault, exportSettings, parseSettingsImport, SETTING_LABELS } from './settingsIo'
 
 const make = (p: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...p })
 
@@ -42,6 +42,15 @@ describe('changed from default', () => {
     expect(out.find((c) => c.key === 'followAnyPlayer')?.value).toBe('On')
     expect(out.find((c) => c.key === 'volumeFade')?.value).toBe('On')
     expect(out.find((c) => c.key === 'opacity')?.value).toBe('50%')
+  })
+
+  it('only shows Changed entries whose destination tab exists on the current platform', () => {
+    const out = changedForAvailableTabs(
+      make({ followAnyPlayer: true, vibe: 'neon', keepRunning: true }),
+      ['look', 'lyrics', 'bg', 'phone', 'share', 'about'],
+    )
+    expect(out.map((item) => item.key)).toEqual(['vibe', 'keepRunning'])
+    expect(out.every((item) => ['look', 'lyrics', 'bg', 'phone', 'share', 'about'].includes(item.tab))).toBe(true)
   })
 
   it('only labels real settings', () => {

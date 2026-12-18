@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/types'
-import { changedFromDefault, exportSettings, parseSettingsImport } from '@shared/settingsIo'
+import { type ChangedSetting, exportSettings, parseSettingsImport } from '@shared/settingsIo'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
 
 const TAB_NAMES: Record<string, string> = { look: 'Look', lyrics: 'Lyrics & video', general: 'Player', share: 'Connect', phone: 'Phone', about: 'About' }
 
 /** Everything that is not on its default, each with its own Reset: the quickest way to see "what did I change?". */
-export function ChangedList({ onShow }: { onShow(tab: string): void }) {
-  const s = useSettings((x) => x.settings)
+export function ChangedList({ items, onShow }: { items: ChangedSetting[]; onShow(tab: string): void }) {
   const set = useSettings((x) => x.set)
-  const items = changedFromDefault(s)
   const reset = (key: keyof Settings): void => {
     set({ [key]: structuredClone(DEFAULT_SETTINGS[key]) } as Partial<Settings>)
     if (key === 'defaultMode') void window.lyra.window.setMode(DEFAULT_SETTINGS.defaultMode)

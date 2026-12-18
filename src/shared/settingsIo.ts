@@ -119,3 +119,10 @@ export function changedFromDefault(s: Settings): ChangedSetting[] {
   }
   return out
 }
+
+
+/** Keep the Changed list navigable on platforms that expose a different set of settings tabs. */
+export function changedForAvailableTabs(s: Settings, availableTabs: readonly string[]): ChangedSetting[] {
+  const available = new Set(availableTabs)
+  return changedFromDefault(s).filter((item) => available.has(item.tab))
+}

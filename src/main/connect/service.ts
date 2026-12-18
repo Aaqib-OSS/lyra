@@ -122,9 +122,11 @@ class ConnectService {
         { id: t.id, key: trackKey(t), title: t.title, artists: t.artists, album: t.album, durationMs: t.durationMs },
         choice ? { ...(choice.video ? { video: choice.video } : {}), ...(choice.lyrics ? { lyrics: choice.lyrics } : {}), ...(choice.offsetMs ? { offsetMs: choice.offsetMs } : {}) } : {}
       )
+      // Artwork can differ between players even when they report the same track id.
+      // SyncState ignores identical URLs, so this is cheap for unchanged snapshots.
+      hub.setArt(t.id, t.artworkUrl)
       if (t.id !== this.lastSong) {
         this.lastSong = t.id
-        hub.setArt(t.id, t.artworkUrl)
         this.sendLyrics(t, 0)
       }
     }
