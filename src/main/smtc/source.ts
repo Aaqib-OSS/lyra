@@ -275,9 +275,9 @@ export class SmtcSource extends PlaybackSource {
       const timeout = setTimeout(() => {
         this.pendingCommands.delete(id)
         resolve({ ok: false, reason: 'unknown', error: 'The Windows media bridge did not confirm the command.' })
-      // The PowerShell loop can be busy for two sequential 5s WinRT waits
-      // (media properties and thumbnail) before it reads the command queue again.
-      }, 12_000)
+      // The PowerShell loop can spend up to 10s polling media properties and thumbnails.
+      // Leave another 5s for the queued WinRT command to complete before timing it out.
+      }, 20_000)
       this.pendingCommands.set(id, { resolve, timeout })
       try {
         proc.stdin.write(JSON.stringify({ id, command, ...values }) + '\n', (error) => {

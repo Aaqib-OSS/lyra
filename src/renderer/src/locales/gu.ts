@@ -60,6 +60,7 @@ export const gu: Record<string, string> = {
   'Launch at startup': 'સ્ટાર્ટઅપ વખતે શરૂ કરો',
   'Applies to installed builds': 'ઇન્સ્ટૉલ કરેલા વર્ઝન પર લાગુ',
   'Control system volume': 'સિસ્ટમ વૉલ્યૂમ નિયંત્રિત કરો',
+  'Windows source. Follows the current media session, including Apple Music and supported browsers.': 'Windows સ્ત્રોત. Apple Music અને સમર્થિત બ્રાઉઝર્સ સહિત હાલના મીડિયા સેશનને અનુસરે છે.',
   'Follow other players': 'અન્ય મીડિયા પ્લેયરને અનુસરો',
   'Current Windows media player': 'હાલનો Windows મીડિયા પ્લેયર',
   'Spotify desktop app': 'Spotify ડેસ્કટોપ ઍપ',

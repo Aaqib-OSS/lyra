@@ -60,6 +60,7 @@ export const hi: Record<string, string> = {
   'Launch at startup': 'स्टार्टअप पर शुरू करें',
   'Applies to installed builds': 'इंस्टॉल किए गए संस्करणों पर लागू',
   'Control system volume': 'सिस्टम वॉल्यूम नियंत्रित करें',
+  'Windows source. Follows the current media session, including Apple Music and supported browsers.': 'Windows स्रोत। Apple Music और समर्थित ब्राउज़र सहित वर्तमान मीडिया सेशन का अनुसरण करता है।',
   'Follow other players': 'अन्य मीडिया प्लेयर का अनुसरण करें',
   'Current Windows media player': 'वर्तमान Windows मीडिया प्लेयर',
   'Spotify desktop app': 'Spotify डेस्कटॉप ऐप',
