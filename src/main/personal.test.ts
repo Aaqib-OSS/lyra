@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { fileResponse, personalFile, personalScenes } from './personal'
+import { fileResponse, inspectSceneFolder, personalFile, personalScenes, setPersonalFolders } from './personal'
 
 let dir = ''
 const prev = process.env['LYRA_PERSONAL_DIR']
@@ -107,5 +107,67 @@ describe('fileResponse', () => {
     expect(csp).toContain("frame-src 'none'")
     expect(csp).not.toMatch(/https?:/)
     expect(fileResponse(file('a.css'), null).headers.get('content-security-policy')).toBeNull()
+  })
+})
+
+describe('scene folders chosen in Settings', () => {
+  const make = (root: string, cfg: Record<string, unknown>): void => {
+    mkdirSync(join(root, 'web'), { recursive: true })
+    writeFileSync(join(root, 'config.json'), JSON.stringify(cfg))
+    writeFileSync(join(root, 'web', 'index.html'), '<p>hi</p>')
+    writeFileSync(join(root, 'web', 'a.css'), 'x')
+  }
+  afterEach(() => setPersonalFolders([]))
+
+  it('uses a folder from anywhere on the PC and serves only its files', () => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'lyra-chosen-'))
+    try {
+      make(elsewhere, good)
+      setPersonalFolders([elsewhere])
+      const [s] = personalScenes()
+      expect(s?.folder).toBe(elsewhere)
+      expect(s?.id).toMatch(/^x[0-9a-f]{12}$/)
+      expect(s?.match.title).toBe('A song')
+      expect(personalFile(s!.id, 'web/a.css')).toMatch(/a\.css$/)
+      expect(personalFile(s!.id, '../secret.html')).toBeNull()
+    } finally {
+      rmSync(elsewhere, { recursive: true, force: true })
+    }
+  })
+
+  it('finds the scene one folder down, as a zip usually extracts', () => {
+    const outer = mkdtempSync(join(tmpdir(), 'lyra-zip-'))
+    try {
+      make(join(outer, 'her-scene'), good)
+      const r = inspectSceneFolder(outer)
+      expect('scene' in r && r.scene.match.artist).toBe('An artist')
+    } finally {
+      rmSync(outer, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses a folder without a usable config.json, saying why', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'lyra-empty-'))
+    try {
+      expect(inspectSceneFolder(empty)).toHaveProperty('error')
+      writeFileSync(join(empty, 'config.json'), '{}')
+      expect(inspectSceneFolder(empty)).toHaveProperty('error')
+      expect(inspectSceneFolder('relative/path')).toHaveProperty('error')
+    } finally {
+      rmSync(empty, { recursive: true, force: true })
+    }
+  })
+
+  it('forgets a folder that is no longer chosen', () => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'lyra-chosen-'))
+    try {
+      make(elsewhere, good)
+      setPersonalFolders([elsewhere])
+      expect(personalScenes()).toHaveLength(1)
+      setPersonalFolders([])
+      expect(personalScenes()).toHaveLength(0)
+    } finally {
+      rmSync(elsewhere, { recursive: true, force: true })
+    }
   })
 })

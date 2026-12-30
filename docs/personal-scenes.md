@@ -13,6 +13,12 @@ itself contains no song, person, picture or video: with no folder, nothing chang
   allows only files from its own folder). It receives the song, where the song is and the lyrics by message, and can ask Lyra for a
   few things back. Nothing you put in the folder is uploaded.
 
+## Choosing a folder (Settings > Background > Scene for one song)
+Instead of putting the folder in `LyraPersonal`, extract a scene zip anywhere and press **Choose folder...**. Lyra checks that it holds a
+valid `config.json`, remembers the path (`personalFolders` in the settings) and uses the scene whenever its song plays. If the zip
+extracted into one more folder, choose the outer one: Lyra finds the scene one level down. **Remove** forgets the folder; the files stay.
+If the folder is moved or deleted, its scene simply stops matching. Windows only for now.
+
 ## The folder
 ```
 LyraPersonal\<name>\config.json     {"match": {"title": "Song title", "artist": "Artist"}, "page": "web/index.html"}

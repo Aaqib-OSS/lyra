@@ -70,7 +70,7 @@ const api: LyraApi = {
     add: (m) => invoke(CH.momentsAdd, m),
     remove: (id) => invoke(CH.momentsRemove, id)
   },
-  personal: { get: () => invoke(CH.personalGet) },
+  personal: { get: () => invoke(CH.personalGet), add: () => invoke(CH.personalAdd), remove: (path: string) => invoke(CH.personalRemove, path) },
   background: {
     resolve: (track) => invoke(CH.bgResolve, track),
     pick: (scope, trackId) => invoke(CH.bgPick, scope, trackId),

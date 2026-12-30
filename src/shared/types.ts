@@ -189,6 +189,8 @@ export interface PersonalScene {
   pageUrl: string
   /** the colour shown behind the page while it loads (config.json "background", a #hex colour; default near-black) */
   background: string
+  /** set when the owner chose this folder in Settings (the path they chose), so it can be listed and removed */
+  folder?: string
 }
 
 export type VibeMode = 'fixed' | 'cycle' | 'smart'
@@ -352,6 +354,8 @@ export interface Settings {
   miniSize: { width: number; height: number } | null
   position: { x: number; y: number } | null
   spotifyClientId: string
+  /** scene folders the owner chose in Settings (absolute paths); see src/main/personal.ts */
+  personalFolders: string[]
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -407,7 +411,8 @@ export const DEFAULT_SETTINGS: Settings = {
   compactWidth: 380,
   miniSize: null,
   position: null,
-  spotifyClientId: ''
+  spotifyClientId: '',
+  personalFolders: []
 }
 
 export interface SavedMoment {

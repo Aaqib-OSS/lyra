@@ -128,6 +128,8 @@ export const CH = {
   appShortcutStatus: 'app:shortcut-status',
   bgResolve: 'bg:resolve',
   personalGet: 'personal:get',
+  personalAdd: 'personal:add',
+  personalRemove: 'personal:remove',
   bgPick: 'bg:pick',
   bgClear: 'bg:clear',
   bgCacheInfo: 'bg:cacheInfo',
@@ -330,6 +332,10 @@ export interface LyraApi {
   personal: {
     /** The personal scenes found on this PC (src/main/personal.ts): usually none. */
     get(): Promise<PersonalScene[]>
+    /** Ask for a scene folder (a folder with a config.json), remember it and return the scene, or why it was refused. */
+    add(): Promise<{ scene: PersonalScene } | { error: string } | null>
+    /** Forget a chosen folder (the files stay where they are). */
+    remove(path: string): Promise<PersonalScene[]>
   }
   background: {
     /** Decide what to show behind the lyrics for this track. */

@@ -17,7 +17,7 @@ import { buildDiagnostics, openLogFolder } from './diagnostics'
 import { clearGpuFallback } from './crashGuard'
 import { moments } from './moments'
 import { background } from './background/service'
-import { personalScenes } from './personal'
+import { inspectSceneFolder, personalScenes, setPersonalFolders } from './personal'
 import { youtube } from '@core/background/youtube'
 import { trackKey } from '@core/songKey'
 import { userChoices } from '@core/userChoices'
@@ -249,7 +249,25 @@ export function registerIpc(): void {
     return true
   })
   handle(CH.bgResolve, (t: Track) => background.resolve(t))
+  setPersonalFolders(settings.get().personalFolders)
   handle(CH.personalGet, () => personalScenes())
+  handle(CH.personalAdd, async () => {
+    const win = windows.window
+    const opts: Electron.OpenDialogOptions = { title: 'Choose a scene folder (the one with config.json)', properties: ['openDirectory'] }
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled || !r.filePaths[0]) return null
+    const chosen = r.filePaths[0]
+    const found = inspectSceneFolder(chosen)
+    if ('error' in found) return found
+    const have = settings.get().personalFolders
+    if (!have.includes(chosen)) settings.update({ personalFolders: [...have, chosen] })
+    return found
+  })
+  handle(CH.personalRemove, (path: string) => {
+    settings.update({ personalFolders: settings.get().personalFolders.filter((f) => f !== String(path)) })
+    return personalScenes()
+  })
+  settings.on('change', (next: Settings) => setPersonalFolders(next.personalFolders))
   handle(CH.bgPick, (scope: 'song' | 'global', trackId?: string) => background.pick(scope === 'song' ? 'song' : 'global', trackId))
   handle(CH.bgCacheInfo, () => background.clipCacheInfo())
   handle(CH.bgCacheClear, () => background.clipCacheClear())

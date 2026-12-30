@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LOCAL_SHORTCUTS } from '@shared/shortcuts'
-import type { Settings, SourceHealth, YoutubeVideo } from '@shared/types'
+import type { PersonalScene, Settings, SourceHealth, YoutubeVideo } from '@shared/types'
+import { setPersonalScenes } from '@/hooks/usePersonalScene'
 import { useBackgroundVersion } from '@/hooks/useBackground'
 import { usePlayer } from '@/store/player'
 import { ShortcutEditor } from './ShortcutEditor'
@@ -369,6 +370,52 @@ function ClipCacheRow() {
   )
 }
 
+/** Scene folders chosen by the owner: a page + video for ONE song (docs/personal-scenes.md). Windows only. */
+function SceneFoldersRow() {
+  const [folders, setFolders] = useState<PersonalScene[]>([])
+  const [msg, setMsg] = useState<string | null>(null)
+  const refresh = (list: PersonalScene[]): void => {
+    setFolders(list.filter((x) => x.folder))
+    setPersonalScenes(list)
+  }
+  useEffect(() => {
+    void window.lyra.personal?.get().then((l) => setFolders(l.filter((x) => x.folder)))
+  }, [])
+  if (document.documentElement.dataset.platform === 'android' || !window.lyra.personal) return null
+  const add = async (): Promise<void> => {
+    setMsg(null)
+    const r = await window.lyra.personal.add()
+    if (!r) return
+    if ('error' in r) return setMsg(r.error)
+    refresh(await window.lyra.personal.get())
+    setMsg(`Added. It plays whenever "${r.scene.match.title}" by ${r.scene.match.artist} is on.`)
+  }
+  return (
+    <>
+      <Row
+        label="Scene for one song"
+        info="Pick a folder you extracted (it holds config.json and the page, video and pictures). While that one song plays, Lyra shows your page instead of its own screen. Lyra remembers the folder. The page runs in a sandbox with no network, and nothing is uploaded."
+        hint={msg ?? 'A folder with config.json: its song plays your own animation or video'}
+      >
+        <button type="button" className="pill" onClick={() => void add()}>
+          Choose folder…
+        </button>
+      </Row>
+      {folders.map((f) => (
+        <Row key={f.id} label={`${f.match.title} · ${f.match.artist}`} hint={f.folder}>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => void window.lyra.personal.remove(f.folder!).then(() => window.lyra.personal.get()).then(refresh)}
+          >
+            Remove
+          </button>
+        </Row>
+      ))}
+    </>
+  )
+}
+
 function BackgroundSection() {
   const s = useSettings((x) => x.settings)
   const set = useSettings((x) => x.set)
@@ -411,6 +458,7 @@ function BackgroundSection() {
       >
         <Toggle label="Video behind the lyrics" checked={videoOn} onChange={(v) => set({ backgroundStyle: v ? 'auto' : 'still' })} />
       </Row>
+      <SceneFoldersRow />
       {videoOn && motionBlocked && (
         <Row label="Reduce motion is on" hint="Videos can't play while it's on">
           <button type="button" className="pill" onClick={() => set({ reducedMotion: 'off' })}>

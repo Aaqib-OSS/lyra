@@ -76,7 +76,10 @@ export function sanitize(s: Settings): Settings {
         : null,
     defaultMode: (['minimal', 'compact', 'mini'] as const).includes(s.defaultMode as 'mini') ? s.defaultMode : d.defaultMode,
     position: pos,
-    spotifyClientId: typeof s.spotifyClientId === 'string' ? s.spotifyClientId.trim() : ''
+    spotifyClientId: typeof s.spotifyClientId === 'string' ? s.spotifyClientId.trim() : '',
+    personalFolders: Array.isArray(s.personalFolders)
+      ? [...new Set(s.personalFolders.filter((f): f is string => typeof f === 'string' && f.length > 0 && f.length < 500 && !f.includes('\0')))].slice(0, 20)
+      : []
   }
 }
 

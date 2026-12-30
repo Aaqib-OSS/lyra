@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, isAbsolute, join, relative, resolve } from 'node:path'
@@ -16,6 +17,13 @@ import type { PersonalScene } from '@shared/types'
  */
 const root = (): string => process.env['LYRA_PERSONAL_DIR'] || join(homedir(), 'LyraPersonal')
 const NAME = /^[A-Za-z0-9_-]{1,40}$/
+
+/** Scene folders chosen in Settings (anywhere on the PC), set from the saved settings at start and whenever they change. */
+let extra: string[] = []
+export function setPersonalFolders(list: string[]): void {
+  extra = list.filter((f) => typeof f === 'string' && f)
+  cache = null
+}
 
 /** What a scene folder may serve (by file type), with the type to send. No scripts run outside the frame, nothing executable is served. */
 const TYPES: Record<string, string> = {
@@ -72,26 +80,63 @@ function load(): Loaded[] {
     if (existsSync(base)) {
       for (const e of readdirSync(base, { withFileTypes: true })) {
         if (!e.isDirectory() || !NAME.test(e.name)) continue
-        const dir = join(base, e.name)
-        try {
-          const cfgFile = join(dir, 'config.json')
-          if (!existsSync(cfgFile)) continue
-          const c = JSON.parse(readFileSync(cfgFile, 'utf8')) as Record<string, unknown>
-          const m = c['match'] as { title?: unknown; artist?: unknown } | undefined
-          const page = typeof c['page'] === 'string' ? c['page'] : 'web/index.html'
-          if (!m || typeof m.title !== 'string' || typeof m.artist !== 'string' || !inside(dir, page) || !TYPES[extname(page).toLowerCase()]?.startsWith('text/html')) continue
-          const bg = typeof c['background'] === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c['background']) ? c['background'] : '#0d0c10'
-          out.push({ dir, scene: { id: e.name, match: { title: m.title, artist: m.artist }, background: bg, pageUrl: `lyra-media://personal/${e.name}/files/${page.split(/[\\/]/).map(encodeURIComponent).join('/')}` } })
-        } catch {
-          /* a scene with a broken config is skipped */
-        }
+        const l = readScene(join(base, e.name), e.name)
+        if (l) out.push(l)
       }
     }
   } catch {
     /* no folder, no scenes */
   }
+  for (const chosen of extra) {
+    const dir = sceneDir(chosen)
+    const l = dir ? readScene(dir, folderId(chosen), chosen) : null
+    if (l && !out.some((o) => o.scene.id === l.scene.id)) out.push(l)
+  }
   cache = { at: Date.now(), base, value: out }
   return out
+}
+
+/** A stable id for a chosen folder (the id is part of the served address, so it only uses safe characters). */
+function folderId(path: string): string {
+  return 'x' + createHash('sha1').update(resolve(path).toLowerCase()).digest('hex').slice(0, 12)
+}
+
+/** The folder that holds config.json: the chosen one, or the only folder inside it (a zip usually extracts into one more folder). */
+function sceneDir(chosen: string): string | null {
+  try {
+    if (!isAbsolute(chosen) || !statSync(chosen).isDirectory()) return null
+    if (existsSync(join(chosen, 'config.json'))) return chosen
+    const inner = readdirSync(chosen, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(chosen, e.name, 'config.json')))
+    return inner.length === 1 ? join(chosen, inner[0]!.name) : null
+  } catch {
+    return null
+  }
+}
+
+function readScene(dir: string, id: string, chosen?: string): Loaded | null {
+  try {
+    const cfgFile = join(dir, 'config.json')
+    if (!existsSync(cfgFile)) return null
+    const c = JSON.parse(readFileSync(cfgFile, 'utf8')) as Record<string, unknown>
+    const m = c['match'] as { title?: unknown; artist?: unknown } | undefined
+    const page = typeof c['page'] === 'string' ? c['page'] : 'web/index.html'
+    if (!m || typeof m.title !== 'string' || typeof m.artist !== 'string' || !inside(dir, page) || !TYPES[extname(page).toLowerCase()]?.startsWith('text/html')) return null
+    const bg = typeof c['background'] === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c['background']) ? c['background'] : '#0d0c10'
+    const scene: PersonalScene = { id, match: { title: m.title, artist: m.artist }, background: bg, pageUrl: `lyra-media://personal/${id}/files/${page.split(/[\\/]/).map(encodeURIComponent).join('/')}` }
+    if (chosen) scene.folder = chosen
+    return { dir, scene }
+  } catch {
+    return null /* a scene with a broken config is skipped */
+  }
+}
+
+/** Why a folder the owner picked cannot be used as a scene, or the scene it makes. */
+export function inspectSceneFolder(chosen: string): { scene: PersonalScene } | { error: string } {
+  const dir = sceneDir(chosen)
+  if (!dir) return { error: 'That folder has no config.json. Choose the scene folder (the one that holds config.json and the web folder).' }
+  const l = readScene(dir, folderId(chosen), chosen)
+  if (!l) return { error: 'config.json is not a valid scene: it needs "match" with a "title" and an "artist", and the page file it names must exist.' }
+  return { scene: l.scene }
 }
 
 /** Every scene found on this PC (usually none). */

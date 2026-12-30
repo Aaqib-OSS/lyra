@@ -31,6 +31,14 @@ const load = (): Promise<PersonalScene[]> =>
       return l
     }))
 
+const listeners = new Set<(l: PersonalScene[]) => void>()
+/** Settings added or removed a scene folder: use the new list at once (no restart). */
+export function setPersonalScenes(list: PersonalScene[]): void {
+  scenes = Promise.resolve(list)
+  if (list.length) warmUp()
+  listeners.forEach((f) => f(list))
+}
+
 /** Called once when the app starts: finds the scenes and, if there are any, starts the hidden frame early. */
 export function warmPersonalScenes(): void {
   void load()
@@ -42,8 +50,11 @@ export function usePersonalScene(): PersonalScene | null {
   useEffect(() => {
     let live = true
     void load().then((l) => live && setList(l))
+    const on = (l: PersonalScene[]): void => setList(l)
+    listeners.add(on)
     return () => {
       live = false
+      listeners.delete(on)
     }
   }, [])
   const scene = matchScene(list, track)
